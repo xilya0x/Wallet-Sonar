@@ -1,8 +1,17 @@
 name: Release
 
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release tag (for example v1.2.0)
+        required: true
+        default: v1.2.0
   push:
     tags: ['v*']
+
+env:
+  VERSION: ${{ github.event.inputs.version || github.ref_name }}
 
 permissions:
   contents: write
@@ -19,7 +28,7 @@ jobs:
       - run: npm run build
       - name: Package
         run: |
-          V="${GITHUB_REF_NAME}"
+          V="$VERSION"
           mkdir -p dist/wallet-sonar-$V
           cp -r index.html wallet-sonar.html src docs README.md LICENSE THIRD_PARTY.md dist/wallet-sonar-$V/
           (cd dist && zip -qr ../wallet-sonar-$V.zip wallet-sonar-$V)
@@ -28,7 +37,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V="${GITHUB_REF_NAME}"
+          V="$VERSION"
           gh release create "$V" "wallet-sonar-$V.zip" "wallet-sonar-$V.html" \
-            --title "Wallet Sonar $V" \
+            --target "$GITHUB_SHA" --title "Wallet Sonar $V" \
             --notes "Download **wallet-sonar-$V.zip**, unzip it and double-click \`wallet-sonar.html\`. No server, no install, no API keys. A standalone \`wallet-sonar-$V.html\` is attached too."
