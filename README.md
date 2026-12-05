@@ -5,7 +5,7 @@
 **Look up any wallet and see the risk in seconds.**
 No server. No API keys. No sign-up. One page that talks to public APIs.
 
-[Live demo](https://xilya0x.github.io/wallet-sonar/) · [Download](#install) · [How scoring works](#how-the-score-works)
+[Download](https://github.com/xilya0x/wallet-sonar/releases/latest) · [Install](#install) · [How scoring works](#how-the-score-works)
 
 <img src="docs/screenshot.svg" alt="Wallet Sonar" width="760">
 
@@ -53,7 +53,7 @@ The address you search is sent to these third-party APIs, as with any explorer. 
 
 ## Install
 
-**Easiest: one file.** Download [`wallet-sonar.html`](https://github.com/xilya0x/wallet-sonar/raw/main/wallet-sonar.html) (right-click, *Save link as*) and double-click it. It opens in your browser. No server, no install, no internet needed to open it.
+**Easiest: one file.** Grab the zip from the [latest release](https://github.com/xilya0x/wallet-sonar/releases/latest), unzip it and double-click `wallet-sonar.html`. It opens in your browser. No server, no install, no internet needed to open it.
 
 **From source.** The same app is split into modules under `src/`.
 
