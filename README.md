@@ -2,6 +2,8 @@
 
 # Wallet Sonar
 
+[![CI](https://github.com/xilya0x/wallet-sonar/actions/workflows/ci.yml/badge.svg)](https://github.com/xilya0x/wallet-sonar/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Look up any wallet and see the risk in seconds.**
 No server. No API keys. No sign-up. One page that talks to public APIs.
 
