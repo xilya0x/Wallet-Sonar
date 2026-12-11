@@ -2,12 +2,12 @@
 
 # Wallet Sonar
 
-[![CI](https://github.com/xilya0x/wallet-sonar/actions/workflows/ci.yml/badge.svg)](https://github.com/xilya0x/wallet-sonar/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/xilya0x/wallet-sonar/actions/workflows/ci.yml/badge.svg)](https://github.com/xilya0x/wallet-sonar/actions/workflows/ci.yml) [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 **Look up any wallet and see the risk in seconds.**
 No server. No API keys. No sign-up. One page that talks to public APIs.
 
-[Download](https://github.com/xilya0x/wallet-sonar/releases/latest) · [Install](#install) · [How scoring works](#how-the-score-works)
+[Download](https://github.com/xilya0x/wallet-sonar/releases/latest) · [Install](#install) · [How scoring works](#how-the-score-works) · [Layout](#project-layout) · [License](#license)
 
 <img src="docs/screenshot.svg" alt="Wallet Sonar" width="760">
 
@@ -51,7 +51,7 @@ Everything is requested from your browser. Nothing is sent to a server of ours.
 | Solana, Bitcoin | Public Solana RPC, mempool.space |
 | Perp venues | Each venue's own public API or on-chain accounts |
 
-The address you search is sent to these third-party APIs, as with any explorer. Optional label snapshot: [brianleect/etherscan-labels](https://github.com/brianleect/etherscan-labels) (MIT), see [THIRD_PARTY.md](THIRD_PARTY.md).
+The address you search is sent to these third-party APIs, as with any explorer. An optional label snapshot from [brianleect/etherscan-labels](https://github.com/brianleect/etherscan-labels) (MIT) is embedded. See [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Install
 
@@ -91,6 +91,8 @@ src/ui.js             screens, owners, helpers
 src/known-addresses.js  labelled addresses (exchanges, bridges, venues)
 src/lookup.js         search and entity profile
 tests/                unit tests
+SECURITY.md           how to report a vulnerability
+THIRD_PARTY.md        third-party notices
 ```
 
 ## Limits
@@ -101,4 +103,8 @@ tests/                unit tests
 
 ## License
 
-[MIT](LICENSE)
+Copyright © 2026 Wallet Sonar contributors.
+
+Licensed under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`). See [LICENSE](LICENSE).
+
+Earlier commits were published under MIT. The copyright holder relicensed the project to GPL-3.0-or-later from the commit that introduced this notice. Copies already obtained under MIT stay under MIT.
