@@ -977,7 +977,8 @@ function ofacList(api, tick, fam) {
 async function ofacSets(api, fam) {
   const rs = await Promise.allSettled(OFAC_TICKERS[fam].map((t) => ofacList(api, t, fam)));
   const sets = rs.map(ok).filter(Boolean);
-  return { sets, ok: sets.length > 0 };
+  // "Not on the list" is only true when every list loaded; a partial set can still prove a hit.
+  return { sets, ok: sets.length === rs.length };
 }
 async function oracleCheck(api, addr) {
   const data = '0xdf592f7d' + addr.toLowerCase().replace('0x', '').padStart(64, '0');
@@ -988,10 +989,9 @@ async function sanctionsFor(api, addr, fam) {
   const [o, l] = await Promise.allSettled([fam === 'evm' ? oracleCheck(api, addr) : Promise.resolve(null), ofacSets(api, fam)]);
   const sets = ok(l) || { sets: [], ok: false };
   const k = key(addr, fam);
-  return { oracle: (fam === 'evm' && o.status === 'fulfilled') ? o.value : undefined, ofacOk: sets.ok, ofacHit: sets.ok ? sets.sets.some((s) => s.has(k)) : undefined, sets: sets.sets, fam };
+  return { oracle: (fam === 'evm' && o.status === 'fulfilled') ? o.value : undefined, ofacOk: sets.ok, ofacHit: sets.sets.some((s) => s.has(k)), sets: sets.sets, fam };
 }
 function exposureOf(sanc, addrs) {
-  if (!sanc.ofacOk) return [];
   return [...new Set(addrs)].filter((a) => a && sanc.sets.some((s) => s.has(key(a, sanc.fam))));
 }
 
@@ -1208,7 +1208,7 @@ async function classifyAddr(api, ck, addr, sanc, opts = {}) {
   const kn = knownAddr(addr, ck), known = kn && kn.kind !== 'flagged' ? kn : null;
   if (kn && kn.kind === 'flagged') addLabel(labels, knownLabel(kn), 'list');
   const text = labels.map((l) => l.t).join(' | ');
-  const sanctioned = (sanc.ofacOk && sanc.sets.some((s) => s.has(k))) || (o.status === 'fulfilled' && o.value === true);
+  const sanctioned = sanc.sets.some((s) => s.has(k)) || (o.status === 'fulfilled' && o.value === true);
   const rkh = (typeof S !== 'undefined' && S.ctx && S.ctx.rk) ? S.ctx.rk.hit(addr) : null;
   const cn = ok(c), txCount = cn && cn.transactions_count != null ? Number(cn.transactions_count) : NaN;
   const hub = Number.isFinite(txCount) && txCount >= HUB_TX;
@@ -1417,7 +1417,7 @@ async function loadApprovals(api, m, sanc, progress) {
 async function classifyCps(api, m, sanc) {
   try { await dirLoad(); } catch { /* the label snapshot is optional */ }
   const items = topCps(m.txs, 12).map((x) => ({ a: x.a, n: x.n, val: x.val, inn: x.inn, out: x.out, name: x.name, label: x.name, type: null, sub: '', conf: '' }));
-  items.forEach((it) => { if (sanc.ofacOk && sanc.sets.some((s) => s.has(key(it.a, m.fam)))) it.type = 'sanctioned'; });
+  items.forEach((it) => { if (sanc.sets.some((s) => s.has(key(it.a, m.fam)))) it.type = 'sanctioned'; });
   const apply = (it, c) => { it.type = c.type; it.sub = c.sub || ''; it.label = c.label || it.name; it.conf = c.conf || ''; it.src = c.src || ''; it.unverified = !!c.unverified; it.where = c.where || ''; it.hint = c.hint || ''; it.ename = c.name || ''; };
   if (m.fam === 'evm') {
     await pool(items.filter((i) => !i.type), 4, async (it) => { const c = await classifyAddr(api, m.ck, it.a, sanc, { hub: true }); apply(it, c); it.soft = c.softFlag ? c.softFlag.src : ''; it.txCount = c.txCount; it.isContract = c.isContract; });
@@ -2370,7 +2370,7 @@ function makeRk(fam, sanc) {
   const rk = { fam, sanc, lists: [], hit(a) {
     if (!a) return null;
     const k = key(a, fam);
-    if (sanc && sanc.ofacOk && sanc.sets.some((s) => s.has(k))) return { src: 'OFAC list', kind: 'sanctioned', note: 'sanctioned' };
+    if (sanc && sanc.sets.some((s) => s.has(k))) return { src: 'OFAC list', kind: 'sanctioned', note: 'sanctioned' };
     if (fam === 'evm') {
       if (TORNADO.has(k)) return { src: 'Tornado Cash contract', kind: 'mixer', note: 'privacy mixer' };
       for (const L of rk.lists) if (L.ok && L.map.has(k)) return { src: L.name, kind: L.kind, note: L.map.get(k) || '' };
@@ -2542,8 +2542,8 @@ function analyze(m, sanc) {
     else if (sanc.oracle) { chk('sanctions', 'Chainalysis sanctions oracle', 'fail', 'Flagged by the on-chain oracle.', 1, 'critical'); find('sanctions', 'critical', 'Flagged by the Chainalysis sanctions oracle', ''); }
     else chk('sanctions', 'Chainalysis sanctions oracle', 'pass', 'Not flagged by the on-chain oracle.', 1);
   }
-  if (!sanc.ofacOk) chk('sanctions', 'OFAC digital currency list', 'unknown', 'The community mirror of the list could not be loaded.', 1);
-  else if (sanc.ofacHit) { chk('sanctions', 'OFAC digital currency list', 'fail', 'The address appears on the list.', 1, 'critical'); find('sanctions', 'critical', 'On the OFAC sanctions list', ''); }
+  if (sanc.ofacHit) { chk('sanctions', 'OFAC digital currency list', 'fail', 'The address appears on the list.', 1, 'critical'); find('sanctions', 'critical', 'On the OFAC sanctions list', ''); }
+  else if (!sanc.ofacOk) chk('sanctions', 'OFAC digital currency list', 'unknown', 'The community mirror of the list could not be fully loaded.', 1);
   else chk('sanctions', 'OFAC digital currency list', 'pass', 'Not on the list.', 1);
   /* known bad */
   if (evm) {
@@ -2672,6 +2672,7 @@ function analyze(m, sanc) {
     if (m.sig.named) score += 3; if (m.metrics && m.metrics.spanDays > 730) score += 3;
     let cap = 100;
     if (worst >= SEV.critical) cap = 10; else if (worst >= SEV.high) cap = 45; else if (worst >= SEV.medium) cap = 72;
+    if (!sanc.ofacOk || (evm && sanc.oracle === undefined)) cap = Math.min(cap, 60);
     if (confLabel === 'Low') cap = Math.min(cap, 60); else if (confLabel === 'Medium') cap = Math.min(cap, 85);
     score = Math.max(0, Math.min(cap, score));
     if (sanctioned) score = 0;
@@ -2682,7 +2683,7 @@ function analyze(m, sanc) {
   else if (worst >= SEV.critical) { level = 'bad'; verdict = 'Critical risk'; }
   else if (worst >= SEV.high) { level = 'bad'; verdict = 'High risk'; }
   else if (worst >= SEV.medium) { level = 'warn'; verdict = 'Elevated'; }
-  else if (confLabel === 'Low') { level = 'mute'; verdict = 'Unverified'; }
+  else if (confLabel === 'Low' || !sanc.ofacOk || (evm && sanc.oracle === undefined)) { level = 'mute'; verdict = 'Unverified'; }
   else if (score >= 90 && confLabel === 'High' && !originHidden) { level = 'good'; verdict = 'Clean'; }
   else { level = 'good'; verdict = 'Low risk'; }
   /* per-group bars: 100 minus that group's findings, empty when nothing answered */
@@ -3410,7 +3411,7 @@ const cpBtn = (m, a, text) => m.fam === 'alt' ? `<span class="mono">${esc(text |
 function txTable(m, sanc) {
   if (!m.txs.length) return '<p class="muted">No transactions found.</p>';
   const rows = m.txs.slice(0, 25).map((t) => {
-    const listed = sanc.ofacOk && t.cp && sanc.sets.some((s) => s.has(key(t.cp, m.fam)));
+    const listed = t.cp && sanc.sets.some((s) => s.has(key(t.cp, m.fam)));
     const dirLbl = t.dir === 'in' ? 'In' : t.dir === 'out' ? 'Out' : t.dir === 'self' ? 'Self' : '—';
     const st = t.ok === true ? '<span class="st ok">Success</span>' : t.ok === false ? '<span class="st bad">Failed</span>' : '<span class="st wait">Pending</span>';
     const sign = t.dir === 'in' ? '+' : t.dir === 'out' ? '−' : '';
@@ -4488,7 +4489,7 @@ function liteActTable(k, rows, sanc) {
   if (!rows.length) return '<p class="muted">No transactions found in what could be read.</p>';
   const C = LIGHT[k];
   const tr = rows.slice(0, 25).map((t) => {
-    const listed = sanc.ofacOk && t.cp && (sanc.sets || []).some((s) => s.has(key(t.cp, 'evm'))), sign = t.dir === 'in' ? '+' : '−';
+    const listed = t.cp && (sanc.sets || []).some((s) => s.has(key(t.cp, 'evm'))), sign = t.dir === 'in' ? '+' : '−';
     return `<tr><td class="muted">${esc(ago(t.ts))}</td><td><span class="dir ${t.dir}">${ARROW[t.dir]}${t.dir === 'in' ? 'In' : 'Out'}</span></td><td>${t.cp ? cpBtn({ fam: 'evm' }, t.cp) : '—'}${listed ? ' <span class="pill bad">sanctioned</span>' : ''}</td><td class="r num v-${t.dir}">${Number.isFinite(t.val) ? sign + nf(t.val, t.val < 1 ? 5 : 3) + ' ' + esc(t.sym) : '—'}</td><td class="muted">${esc(t.kind)}</td><td class="mono">${t.id ? `<a href="${esc(C.ex + '/tx/' + t.id)}" target="_blank" rel="noopener noreferrer">${esc(short(t.id, 6, 4))}</a>` : '—'}</td></tr>`;
   }).join('');
   return `<div class="tw"><table class="hov"><thead><tr><th>When</th><th>Direction</th><th>Counterparty</th><th class="r">Value</th><th>Type</th><th>Hash</th></tr></thead><tbody>${tr}</tbody></table></div>${rows.length > 25 ? `<div class="more">Showing 25 of ${rows.length} loaded.</div>` : ''}`;

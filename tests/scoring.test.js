@@ -56,3 +56,16 @@ test('a sanctions hit always zeroes the score', () => {
 test('hub threshold is exposed and sane', () => {
   assert.equal(app.HUB_TX, 20000);
 });
+
+for (const [name, broken] of [['OFAC list', { ofacOk: false }], ['sanctions oracle', { oracle: undefined }]]) {
+  test('fail closed: no good verdict when the ' + name + ' could not be read', () => {
+    const r = app.analyze(model(), { ...sanc, ...broken });
+    assert.equal(r.sc.verdict, 'Unverified');
+    assert.ok(r.sc.score <= 60);
+  });
+}
+
+test('a hit from a partially loaded OFAC list still counts', () => {
+  const r = app.analyze(model(), { ...sanc, ofacOk: false, ofacHit: true });
+  assert.equal(r.sc.verdict, 'Sanctioned');
+});

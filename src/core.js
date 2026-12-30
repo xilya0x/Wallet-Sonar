@@ -234,7 +234,8 @@ function ofacList(api, tick, fam) {
 async function ofacSets(api, fam) {
   const rs = await Promise.allSettled(OFAC_TICKERS[fam].map((t) => ofacList(api, t, fam)));
   const sets = rs.map(ok).filter(Boolean);
-  return { sets, ok: sets.length > 0 };
+  // "Not on the list" is only true when every list loaded; a partial set can still prove a hit.
+  return { sets, ok: sets.length === rs.length };
 }
 async function oracleCheck(api, addr) {
   const data = '0xdf592f7d' + addr.toLowerCase().replace('0x', '').padStart(64, '0');
@@ -245,10 +246,9 @@ async function sanctionsFor(api, addr, fam) {
   const [o, l] = await Promise.allSettled([fam === 'evm' ? oracleCheck(api, addr) : Promise.resolve(null), ofacSets(api, fam)]);
   const sets = ok(l) || { sets: [], ok: false };
   const k = key(addr, fam);
-  return { oracle: (fam === 'evm' && o.status === 'fulfilled') ? o.value : undefined, ofacOk: sets.ok, ofacHit: sets.ok ? sets.sets.some((s) => s.has(k)) : undefined, sets: sets.sets, fam };
+  return { oracle: (fam === 'evm' && o.status === 'fulfilled') ? o.value : undefined, ofacOk: sets.ok, ofacHit: sets.sets.some((s) => s.has(k)), sets: sets.sets, fam };
 }
 function exposureOf(sanc, addrs) {
-  if (!sanc.ofacOk) return [];
   return [...new Set(addrs)].filter((a) => a && sanc.sets.some((s) => s.has(key(a, sanc.fam))));
 }
 

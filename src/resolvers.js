@@ -3,7 +3,7 @@
 async function classifyCps(api, m, sanc) {
   try { await dirLoad(); } catch { /* the label snapshot is optional */ }
   const items = topCps(m.txs, 12).map((x) => ({ a: x.a, n: x.n, val: x.val, inn: x.inn, out: x.out, name: x.name, label: x.name, type: null, sub: '', conf: '' }));
-  items.forEach((it) => { if (sanc.ofacOk && sanc.sets.some((s) => s.has(key(it.a, m.fam)))) it.type = 'sanctioned'; });
+  items.forEach((it) => { if (sanc.sets.some((s) => s.has(key(it.a, m.fam)))) it.type = 'sanctioned'; });
   const apply = (it, c) => { it.type = c.type; it.sub = c.sub || ''; it.label = c.label || it.name; it.conf = c.conf || ''; it.src = c.src || ''; it.unverified = !!c.unverified; it.where = c.where || ''; it.hint = c.hint || ''; it.ename = c.name || ''; };
   if (m.fam === 'evm') {
     await pool(items.filter((i) => !i.type), 4, async (it) => { const c = await classifyAddr(api, m.ck, it.a, sanc, { hub: true }); apply(it, c); it.soft = c.softFlag ? c.softFlag.src : ''; it.txCount = c.txCount; it.isContract = c.isContract; });

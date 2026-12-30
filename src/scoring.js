@@ -20,8 +20,8 @@ function analyze(m, sanc) {
     else if (sanc.oracle) { chk('sanctions', 'Chainalysis sanctions oracle', 'fail', 'Flagged by the on-chain oracle.', 1, 'critical'); find('sanctions', 'critical', 'Flagged by the Chainalysis sanctions oracle', ''); }
     else chk('sanctions', 'Chainalysis sanctions oracle', 'pass', 'Not flagged by the on-chain oracle.', 1);
   }
-  if (!sanc.ofacOk) chk('sanctions', 'OFAC digital currency list', 'unknown', 'The community mirror of the list could not be loaded.', 1);
-  else if (sanc.ofacHit) { chk('sanctions', 'OFAC digital currency list', 'fail', 'The address appears on the list.', 1, 'critical'); find('sanctions', 'critical', 'On the OFAC sanctions list', ''); }
+  if (sanc.ofacHit) { chk('sanctions', 'OFAC digital currency list', 'fail', 'The address appears on the list.', 1, 'critical'); find('sanctions', 'critical', 'On the OFAC sanctions list', ''); }
+  else if (!sanc.ofacOk) chk('sanctions', 'OFAC digital currency list', 'unknown', 'The community mirror of the list could not be fully loaded.', 1);
   else chk('sanctions', 'OFAC digital currency list', 'pass', 'Not on the list.', 1);
   /* known bad */
   if (evm) {
@@ -150,6 +150,7 @@ function analyze(m, sanc) {
     if (m.sig.named) score += 3; if (m.metrics && m.metrics.spanDays > 730) score += 3;
     let cap = 100;
     if (worst >= SEV.critical) cap = 10; else if (worst >= SEV.high) cap = 45; else if (worst >= SEV.medium) cap = 72;
+    if (!sanc.ofacOk || (evm && sanc.oracle === undefined)) cap = Math.min(cap, 60);
     if (confLabel === 'Low') cap = Math.min(cap, 60); else if (confLabel === 'Medium') cap = Math.min(cap, 85);
     score = Math.max(0, Math.min(cap, score));
     if (sanctioned) score = 0;
@@ -160,7 +161,7 @@ function analyze(m, sanc) {
   else if (worst >= SEV.critical) { level = 'bad'; verdict = 'Critical risk'; }
   else if (worst >= SEV.high) { level = 'bad'; verdict = 'High risk'; }
   else if (worst >= SEV.medium) { level = 'warn'; verdict = 'Elevated'; }
-  else if (confLabel === 'Low') { level = 'mute'; verdict = 'Unverified'; }
+  else if (confLabel === 'Low' || !sanc.ofacOk || (evm && sanc.oracle === undefined)) { level = 'mute'; verdict = 'Unverified'; }
   else if (score >= 90 && confLabel === 'High' && !originHidden) { level = 'good'; verdict = 'Clean'; }
   else { level = 'good'; verdict = 'Low risk'; }
   /* per-group bars: 100 minus that group's findings, empty when nothing answered */

@@ -211,7 +211,7 @@ function makeRk(fam, sanc) {
   const rk = { fam, sanc, lists: [], hit(a) {
     if (!a) return null;
     const k = key(a, fam);
-    if (sanc && sanc.ofacOk && sanc.sets.some((s) => s.has(k))) return { src: 'OFAC list', kind: 'sanctioned', note: 'sanctioned' };
+    if (sanc && sanc.sets.some((s) => s.has(k))) return { src: 'OFAC list', kind: 'sanctioned', note: 'sanctioned' };
     if (fam === 'evm') {
       if (TORNADO.has(k)) return { src: 'Tornado Cash contract', kind: 'mixer', note: 'privacy mixer' };
       for (const L of rk.lists) if (L.ok && L.map.has(k)) return { src: L.name, kind: L.kind, note: L.map.get(k) || '' };

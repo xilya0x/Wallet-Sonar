@@ -165,7 +165,7 @@ async function classifyAddr(api, ck, addr, sanc, opts = {}) {
   const kn = knownAddr(addr, ck), known = kn && kn.kind !== 'flagged' ? kn : null;
   if (kn && kn.kind === 'flagged') addLabel(labels, knownLabel(kn), 'list');
   const text = labels.map((l) => l.t).join(' | ');
-  const sanctioned = (sanc.ofacOk && sanc.sets.some((s) => s.has(k))) || (o.status === 'fulfilled' && o.value === true);
+  const sanctioned = sanc.sets.some((s) => s.has(k)) || (o.status === 'fulfilled' && o.value === true);
   const rkh = (typeof S !== 'undefined' && S.ctx && S.ctx.rk) ? S.ctx.rk.hit(addr) : null;
   const cn = ok(c), txCount = cn && cn.transactions_count != null ? Number(cn.transactions_count) : NaN;
   const hub = Number.isFinite(txCount) && txCount >= HUB_TX;

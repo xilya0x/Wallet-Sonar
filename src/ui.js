@@ -180,7 +180,7 @@ const cpBtn = (m, a, text) => m.fam === 'alt' ? `<span class="mono">${esc(text |
 function txTable(m, sanc) {
   if (!m.txs.length) return '<p class="muted">No transactions found.</p>';
   const rows = m.txs.slice(0, 25).map((t) => {
-    const listed = sanc.ofacOk && t.cp && sanc.sets.some((s) => s.has(key(t.cp, m.fam)));
+    const listed = t.cp && sanc.sets.some((s) => s.has(key(t.cp, m.fam)));
     const dirLbl = t.dir === 'in' ? 'In' : t.dir === 'out' ? 'Out' : t.dir === 'self' ? 'Self' : '—';
     const st = t.ok === true ? '<span class="st ok">Success</span>' : t.ok === false ? '<span class="st bad">Failed</span>' : '<span class="st wait">Pending</span>';
     const sign = t.dir === 'in' ? '+' : t.dir === 'out' ? '−' : '';
@@ -1258,7 +1258,7 @@ function liteActTable(k, rows, sanc) {
   if (!rows.length) return '<p class="muted">No transactions found in what could be read.</p>';
   const C = LIGHT[k];
   const tr = rows.slice(0, 25).map((t) => {
-    const listed = sanc.ofacOk && t.cp && (sanc.sets || []).some((s) => s.has(key(t.cp, 'evm'))), sign = t.dir === 'in' ? '+' : '−';
+    const listed = t.cp && (sanc.sets || []).some((s) => s.has(key(t.cp, 'evm'))), sign = t.dir === 'in' ? '+' : '−';
     return `<tr><td class="muted">${esc(ago(t.ts))}</td><td><span class="dir ${t.dir}">${ARROW[t.dir]}${t.dir === 'in' ? 'In' : 'Out'}</span></td><td>${t.cp ? cpBtn({ fam: 'evm' }, t.cp) : '—'}${listed ? ' <span class="pill bad">sanctioned</span>' : ''}</td><td class="r num v-${t.dir}">${Number.isFinite(t.val) ? sign + nf(t.val, t.val < 1 ? 5 : 3) + ' ' + esc(t.sym) : '—'}</td><td class="muted">${esc(t.kind)}</td><td class="mono">${t.id ? `<a href="${esc(C.ex + '/tx/' + t.id)}" target="_blank" rel="noopener noreferrer">${esc(short(t.id, 6, 4))}</a>` : '—'}</td></tr>`;
   }).join('');
   return `<div class="tw"><table class="hov"><thead><tr><th>When</th><th>Direction</th><th>Counterparty</th><th class="r">Value</th><th>Type</th><th>Hash</th></tr></thead><tbody>${tr}</tbody></table></div>${rows.length > 25 ? `<div class="more">Showing 25 of ${rows.length} loaded.</div>` : ''}`;
