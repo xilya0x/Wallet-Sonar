@@ -4,40 +4,81 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release tag (for example v1.2.0)
+        description: Release tag (for example v1.3.0)
         required: true
-        default: v1.2.1
+        default: v1.3.0
   push:
     tags: ['v*']
+    branches: ['feat/**']   # builds and tests the installers without publishing
 
 env:
-  VERSION: ${{ github.event.inputs.version || github.ref_name }}
+  VERSION: ${{ github.event.inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.3.0' }}
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm run build
+      - name: Build installers and start the packaged app
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          cp wallet-sonar.html desktop/
+          cd desktop
+          npm install --no-audit --no-fund
+          npm run dist
+          cd ../out
+          case "$RUNNER_OS" in
+            Linux) xvfb-run -a "linux-unpacked/wallet-sonar" --no-sandbox --smoke ;;
+            Windows) "win-unpacked/Wallet Sonar.exe" --smoke ;;
+            macOS) "mac-arm64/Wallet Sonar.app/Contents/MacOS/Wallet Sonar" --smoke ;;
+          esac
+      - uses: actions/upload-artifact@v4
         with:
-          node-version: 20
+          name: ${{ runner.os }}
+          path: |
+            out/*.exe
+            out/*.dmg
+            out/*.AppImage
+            out/*.deb
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - run: npm test
       - run: npm run build
-      - name: Package
-        run: |
-          V="$VERSION"
-          mkdir -p dist/wallet-sonar-$V
-          cp -r index.html wallet-sonar.html src docs README.md LICENSE THIRD_PARTY.md dist/wallet-sonar-$V/
-          (cd dist && zip -qr ../wallet-sonar-$V.zip wallet-sonar-$V)
-          cp wallet-sonar.html wallet-sonar-$V.html
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="$VERSION"
-          gh release create "$V" "wallet-sonar-$V.zip" "wallet-sonar-$V.html" \
-            --target "$GITHUB_SHA" --title "Wallet Sonar $V" \
-            --notes "Download **wallet-sonar-$V.zip**, unzip it and double-click \`wallet-sonar.html\`. No server, no install, no API keys. A standalone \`wallet-sonar-$V.html\` is attached too."
+          mkdir -p dist/wallet-sonar-$V
+          cp -r index.html wallet-sonar.html src docs README.md LICENSE THIRD_PARTY.md dist/wallet-sonar-$V/
+          (cd dist && zip -qr ../out/wallet-sonar-$V.zip wallet-sonar-$V)
+          cp wallet-sonar.html out/wallet-sonar-$V.html
+          (cd out && sha256sum * > SHA256SUMS)
+          gh release create "$V" out/* --target "$GITHUB_SHA" --title "Wallet Sonar $V" \
+            --notes "Installers: Windows .exe, macOS .dmg (arm64 = Apple Silicon, x64 = Intel), Linux .AppImage or .deb. The single .html file still works without installing.
+
+          The builds are not code-signed: on Windows choose More info > Run anyway; on macOS right-click the app > Open."

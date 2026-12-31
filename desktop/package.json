@@ -1,0 +1,22 @@
+{
+  "name": "wallet-sonar",
+  "productName": "Wallet Sonar",
+  "version": "1.3.0",
+  "description": "Keyless wallet risk analyzer",
+  "author": "xilya0x <noreply@github.com>",
+  "homepage": "https://github.com/xilya0x/Wallet-Sonar",
+  "license": "GPL-3.0-or-later",
+  "main": "main.js",
+  "scripts": { "dist": "electron-builder --publish never" },
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.0.0" },
+  "build": {
+    "appId": "io.github.xilya0x.walletsonar",
+    "files": ["main.js", "icon.png", "wallet-sonar.html"],
+    "directories": { "output": "../out", "buildResources": "." },
+    "artifactName": "WalletSonar-${version}-${os}-${arch}.${ext}",
+    "icon": "icon.png",
+    "win": { "target": "nsis" },
+    "mac": { "target": [{ "target": "dmg", "arch": ["arm64", "x64"] }], "identity": null },
+    "linux": { "target": ["AppImage", "deb"], "category": "Finance" }
+  }
+}
