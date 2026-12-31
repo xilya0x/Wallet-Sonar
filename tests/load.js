@@ -31,7 +31,7 @@ function loadApp() {
   vm.createContext(ctx);
   // Concatenate in one script so top-level const/let are shared the way they are in the browser.
   const code = FILES.map((f) => fs.readFileSync(path.join(SRC, f + '.js'), 'utf8').replace(/^'use strict';\n/, '')).join('\n');
-  vm.runInContext(code + '\n;globalThis.__app = { analyze: typeof analyze === "function" ? analyze : null, HUB_TX: typeof HUB_TX !== "undefined" ? HUB_TX : null, makeRk: typeof makeRk === "function" ? makeRk : null, knownAddr: typeof knownAddr === "function" ? knownAddr : null, S: typeof S !== "undefined" ? S : null };', ctx, { filename: 'wallet-sonar-bundle.js' });
+  vm.runInContext(code + '\n;globalThis.__app = { analyze: typeof analyze === "function" ? analyze : null, liteDerive, HUB_TX: typeof HUB_TX !== "undefined" ? HUB_TX : null, makeRk: typeof makeRk === "function" ? makeRk : null, knownAddr: typeof knownAddr === "function" ? knownAddr : null, S: typeof S !== "undefined" ? S : null };', ctx, { filename: 'wallet-sonar-bundle.js' });
   return ctx.__app;
 }
 

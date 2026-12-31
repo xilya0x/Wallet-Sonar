@@ -4456,8 +4456,8 @@ function liteModel(k, L) {
 function liteDerive(k, L, fm) {
   const sanc = S.ctx.sanc || {}, F = [], Cs = [], ev = { have: 0 };
   const chk = (group, name, status, detail, w) => { Cs.push({ group, name, status, detail }); if (['pass', 'fail', 'warn'].includes(status)) ev.have += w || 0; };
-  const hit = !!(sanc.ofacHit || sanc.oracle), sOk = hit || sanc.ofacOk !== false;
-  chk('sanctions', 'Sanctions lists', hit ? 'fail' : sOk ? 'pass' : 'unknown', hit ? 'The address is on a sanctions list.' : sOk ? 'Not found on the lists that answered.' : 'The lists did not answer.', 2);
+  const hit = !!(sanc.ofacHit || sanc.oracle), blind = !hit && (!sanc.ofacOk || sanc.oracle === undefined), sOk = hit || !blind;
+  chk('sanctions', 'Sanctions lists', hit ? 'fail' : sOk ? 'pass' : 'unknown', hit ? 'The address is on a sanctions list.' : sOk ? 'Not on the sanctions lists.' : 'A sanctions source could not be read.', 2);
   if (hit) F.push({ sev: 'critical', group: 'sanctions', title: 'Address is on a sanctions list', detail: '' });
   if (L.gp === null) chk('knownbad', 'GoPlus address flags', 'unknown', 'GoPlus did not answer.', 2);
   else { chk('knownbad', 'GoPlus address flags', L.gp.length ? 'fail' : 'pass', L.gp.length ? L.gp.map((h) => h.label).join(', ') : 'No malicious flags.', 2); L.gp.forEach((h) => F.push({ sev: h.sev === 'critical' ? 'critical' : h.sev === 'high' ? 'high' : 'medium', group: 'knownbad', title: h.label, detail: 'Reported by GoPlus.' })); }
@@ -4473,9 +4473,9 @@ function liteDerive(k, L, fm) {
   const conf = ev.have, confLabel = conf >= 8 ? 'High' : conf >= 5 ? 'Medium' : 'Low', worst = F.reduce((a, f) => Math.max(a, SEV[f.sev]), 0), sanctioned = F.some((f) => f.group === 'sanctions');
   let score = 100 - F.reduce((a, f) => a + SEV[f.sev], 0);
   if (!(L.nonce > 0) && !fm.rows.length && !F.length) score = null;
-  else { let cap = 100; if (worst >= SEV.critical) cap = 10; else if (worst >= SEV.high) cap = 45; else if (worst >= SEV.medium) cap = 72; if (confLabel === 'Low') cap = Math.min(cap, 60); else if (confLabel === 'Medium') cap = Math.min(cap, 85); score = Math.max(0, Math.min(cap, score)); if (sanctioned) score = 0; }
+  else { let cap = 100; if (worst >= SEV.critical) cap = 10; else if (worst >= SEV.high) cap = 45; else if (worst >= SEV.medium) cap = 72; if (blind || confLabel === 'Low') cap = Math.min(cap, 60); else if (confLabel === 'Medium') cap = Math.min(cap, 85); score = Math.max(0, Math.min(cap, score)); if (sanctioned) score = 0; }
   let level, verdict;
-  if (score === null) { level = 'mute'; verdict = 'No activity'; } else if (sanctioned) { level = 'bad'; verdict = 'Sanctioned'; } else if (worst >= SEV.critical) { level = 'bad'; verdict = 'Critical risk'; } else if (worst >= SEV.high) { level = 'bad'; verdict = 'High risk'; } else if (worst >= SEV.medium) { level = 'warn'; verdict = 'Elevated'; } else if (confLabel === 'Low') { level = 'mute'; verdict = 'Unverified'; } else if (score >= 90 && confLabel === 'High') { level = 'good'; verdict = 'Clean'; } else { level = 'good'; verdict = 'Low risk'; }
+  if (score === null) { level = 'mute'; verdict = 'No activity'; } else if (sanctioned) { level = 'bad'; verdict = 'Sanctioned'; } else if (worst >= SEV.critical) { level = 'bad'; verdict = 'Critical risk'; } else if (worst >= SEV.high) { level = 'bad'; verdict = 'High risk'; } else if (worst >= SEV.medium) { level = 'warn'; verdict = 'Elevated'; } else if (blind || confLabel === 'Low') { level = 'mute'; verdict = 'Unverified'; } else if (score >= 90 && confLabel === 'High') { level = 'good'; verdict = 'Clean'; } else { level = 'good'; verdict = 'Low risk'; }
   const groups = GROUPS.map(([g, label]) => { const cs = Cs.filter((c) => c.group === g), answered = cs.some((c) => ['pass', 'fail', 'warn'].includes(c.status)), pen = F.filter((f) => f.group === g).reduce((a, f) => a + SEV[f.sev], 0); return { id: g, label, value: answered || pen ? Math.max(0, 100 - pen) : null, bad: pen >= SEV.high }; });
   const times = fm.rows.map((r) => r.ts).filter(Boolean);
   return { sc: { score, level, verdict, conf, confLabel, findings: F.sort((a, b) => SEV[b.sev] - SEV[a.sev]), groups, pending: !L.scan || !L.fund }, checks: Cs, times };

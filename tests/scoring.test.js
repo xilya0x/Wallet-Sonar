@@ -69,3 +69,12 @@ test('a hit from a partially loaded OFAC list still counts', () => {
   const r = app.analyze(model(), { ...sanc, ofacOk: false, ofacHit: true });
   assert.equal(r.sc.verdict, 'Sanctioned');
 });
+
+test('fail closed on the lighter networks too', () => {
+  const L = { gp: [], nonce: 5, scan: true, fund: true };
+  const fm = { x: { approvals: { status: 'ok', summary: { level: 'Low', total: 0, unlimited: 0 } } }, rows: Array.from({ length: 12 }, () => ({ ts: 1 })) };
+  app.S.ctx = { sanc: { ...sanc, oracle: undefined } };
+  assert.equal(app.liteDerive('bsc', L, fm).sc.verdict, 'Unverified');
+  app.S.ctx = { sanc };
+  assert.notEqual(app.liteDerive('bsc', L, fm).sc.verdict, 'Unverified');
+});
