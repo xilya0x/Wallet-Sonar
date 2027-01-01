@@ -70,8 +70,7 @@
       "category": "Finance"
     },
     "nsis": {
-      "artifactName": "WalletSonar-${version}-win-${arch}-setup.${ext}",
-      "buildUniversalInstaller": false
+      "artifactName": "WalletSonar-${version}-win-${arch}-setup.${ext}"
     }
   }
 }
