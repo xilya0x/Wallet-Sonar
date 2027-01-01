@@ -4,15 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release tag (for example v1.3.0)
+        description: Release tag (for example v1.4.0)
         required: true
-        default: v1.3.0
+        default: v1.4.0
   push:
     tags: ['v*']
     branches: ['feat/**']   # builds and tests the installers without publishing
 
 env:
-  VERSION: ${{ github.event.inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.3.0' }}
+  VERSION: ${{ github.event.inputs.version || (github.ref_type == 'tag' && github.ref_name) || 'v1.4.0' }}
 
 permissions:
   contents: read
@@ -54,8 +54,56 @@ jobs:
             out/*.deb
           if-no-files-found: error
 
-  publish:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm run build
+      - name: Build APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: mobile/build-apk.sh "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android
+          path: out/*.apk
+          if-no-files-found: error
+
+  # the ARM installers are cross-built, so install and start them on real ARM machines
+  verify-arm:
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04-arm, windows-11-arm, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - name: Install and start
+        shell: bash
+        run: |
+          cd out
+          case "$RUNNER_OS" in
+            Linux)
+              sudo apt-get update && sudo apt-get install -y xvfb
+              sudo apt-get install -y ./*arm64.deb
+              xvfb-run -a "/opt/Wallet Sonar/wallet-sonar" --no-sandbox --smoke ;;
+            Windows)
+              powershell -Command "Start-Process -Wait (Get-Item .\\*win-arm64-setup.exe) -ArgumentList '/S','/D=C:\\ws'"
+              "/c/ws/Wallet Sonar.exe" --smoke ;;
+            macOS)
+              hdiutil attach ./*mac-x64.dmg -mountpoint /tmp/ws
+              "/tmp/ws/Wallet Sonar.app/Contents/MacOS/Wallet Sonar" --smoke ;;
+          esac
+
+  publish:
+    needs: [build, android, verify-arm]
     if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
@@ -79,6 +127,6 @@ jobs:
           cp wallet-sonar.html out/wallet-sonar-$V.html
           (cd out && sha256sum * > SHA256SUMS)
           gh release create "$V" out/* --target "$GITHUB_SHA" --title "Wallet Sonar $V" \
-            --notes "Installers: Windows .exe, macOS .dmg (arm64 = Apple Silicon, x64 = Intel), Linux .AppImage or .deb. The single .html file still works without installing.
+            --notes "Installers: Windows setup.exe (x64 or arm64), macOS .dmg (arm64 = Apple Silicon, x64 = Intel), Linux .AppImage or .deb (x64 or arm64), Android .apk. iPhone and iPad: open https://xilya0x.github.io/Wallet-Sonar/ in Safari, then Share > Add to Home Screen. The single .html file still works without installing.
 
           The builds are not code-signed: on Windows choose More info > Run anyway; on macOS right-click the app > Open."

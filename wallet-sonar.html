@@ -9,7 +9,7 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3F1FA">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0E1A">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20512%20512%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id=%22bg%22%20x1=%220%22%20y1=%220%22%20x2=%221%22%20y2=%221%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%230F2F36%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%23050D11%22/%3E%3C/linearGradient%3E%20%3CradialGradient%20id=%22glow%22%20cx=%2250%25%22%20cy=%2250%25%22%20r=%2250%25%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2338C6D0%22%20stop-opacity=%22.35%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2338C6D0%22%20stop-opacity=%220%22/%3E%3C/radialGradient%3E%20%3ClinearGradient%20id=%22sweep%22%20x1=%220%22%20y1=%221%22%20x2=%221%22%20y2=%220%22%3E%3Cstop%20offset=%220%22%20stop-color=%22%2338C6D0%22%20stop-opacity=%220%22/%3E%3Cstop%20offset=%221%22%20stop-color=%22%2338C6D0%22%20stop-opacity=%22.45%22/%3E%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width=%22512%22%20height=%22512%22%20rx=%22116%22%20fill=%22url%28%23bg%29%22/%3E%20%3Ccircle%20cx=%22256%22%20cy=%22256%22%20r=%22200%22%20fill=%22url%28%23glow%29%22/%3E%20%3Cpath%20d=%22M256%20256%20L256%20100%20A156%20156%200%200%201%20392%20178%20Z%22%20fill=%22url%28%23sweep%29%22/%3E%20%3Ccircle%20cx=%22256%22%20cy=%22256%22%20r=%22156%22%20fill=%22none%22%20stroke=%22%2338C6D0%22%20stroke-opacity=%22.3%22%20stroke-width=%2212%22/%3E%20%3Ccircle%20cx=%22256%22%20cy=%22256%22%20r=%22104%22%20fill=%22none%22%20stroke=%22%2338C6D0%22%20stroke-opacity=%22.6%22%20stroke-width=%2214%22/%3E%20%3Ccircle%20cx=%22256%22%20cy=%22256%22%20r=%2252%22%20fill=%22none%22%20stroke=%22%2338C6D0%22%20stroke-width=%2216%22/%3E%20%3Ccircle%20cx=%22256%22%20cy=%22256%22%20r=%2216%22%20fill=%22%2338C6D0%22/%3E%20%3Ccircle%20cx=%22376%22%20cy=%22190%22%20r=%2215%22%20fill=%22%23F6C65B%22/%3E%20%3C/svg%3E" type="image/svg+xml">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20512%20512%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Ctitle%3EWallet%20Sonar%3C/title%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%2314a9bd%22%20stroke-width%3D%2236%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M256%2056a200%20200%200%201%200%20200%20200%22/%3E%3Cpath%20d%3D%22M256%20150a106%20106%200%201%200%20106%20106%22/%3E%3Cpath%20d%3D%22M256%20256L397%20115%22/%3E%3C/g%3E%3Ccircle%20cx%3D%22256%22%20cy%3D%22256%22%20r%3D%2242%22%20fill%3D%22%2314a9bd%22/%3E%3Ccircle%20cx%3D%22404%22%20cy%3D%22108%22%20r%3D%2246%22%20fill%3D%22%23f5a524%22/%3E%3C/svg%3E" type="image/svg+xml">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sonar">
@@ -668,19 +668,19 @@ html,body{max-width:100%;overflow-x:clip}
 <script>
 (function(){
   /* Installable without extra files: icon drawn on canvas, manifest built as a Blob. */
-  function icon(size, maskable){
+  function icon(size, maskable, solid){
     var c=document.createElement('canvas'); c.width=c.height=size; var x=c.getContext('2d');
-    x.fillStyle='#070B10'; x.fillRect(0,0,size,size);
-    var s=size*(maskable?0.6:0.78), o=(size-s)/2; x.save(); x.translate(o,o); x.scale(s/100,s/100);
-    var g=x.createLinearGradient(0,0,100,100); g.addColorStop(0,'#6FE3EA'); g.addColorStop(1,'#1FA9B5');
-    x.lineCap='round'; x.strokeStyle=g; x.fillStyle=g;
-    x.lineWidth=7; x.beginPath(); x.arc(50,50,30,0,6.2832); x.stroke();
-    x.globalAlpha=.5; x.beginPath(); x.arc(50,50,46,-1.5708,0); x.stroke(); x.globalAlpha=1;
-    x.beginPath(); x.arc(50,50,9,0,6.2832); x.fill();
-    x.restore(); return c.toDataURL('image/png');
+    // iOS and Android masks need an opaque square; everywhere else the mark has no background
+    if(maskable||solid){ x.fillStyle='#070B10'; x.fillRect(0,0,size,size); }
+    var k=size*(maskable?0.65:solid?0.82:1)/512, o=(size-512*k)/2; x.translate(o,o); x.scale(k,k);
+    x.lineCap='round'; x.lineWidth=36; x.strokeStyle=x.fillStyle='#14a9bd';
+    x.stroke(new Path2D('M256 56a200 200 0 1 0 200 200M256 150a106 106 0 1 0 106 106M256 256L397 115'));
+    x.beginPath(); x.arc(256,256,42,0,6.2832); x.fill();
+    x.fillStyle='#f5a524'; x.beginPath(); x.arc(404,108,46,0,6.2832); x.fill();
+    return c.toDataURL('image/png');
   }
   try{
-    var i192=icon(192), i512=icon(512), m512=icon(512,true), i180=icon(180);
+    var i192=icon(192), i512=icon(512), m512=icon(512,true), i180=icon(180,false,true);
     var a=document.createElement('link'); a.rel='apple-touch-icon'; a.href=i180; document.head.appendChild(a);
     var base=location.href.split('#')[0];
     var mf={name:'Wallet Sonar',short_name:'Sonar',description:'Keyless wallet intelligence and risk scan for EVM, Solana and Bitcoin',
@@ -702,7 +702,7 @@ html,body{max-width:100%;overflow-x:clip}
 
 <header class="wrap top">
   <a class="brand" href="./" aria-label="Wallet Sonar home">
-    <svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="16" cy="16" r="3" fill="var(--accent)"/><circle cx="16" cy="16" r="8" stroke="var(--accent)" stroke-width="2.4"/><path d="M16 3a13 13 0 0 1 13 13" stroke="var(--accent2)" stroke-width="2.4"/></svg>
+    <svg viewBox="0 0 512 512" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M256 56a200 200 0 1 0 200 200M256 150a106 106 0 1 0 106 106M256 256L397 115" stroke="var(--accent)" stroke-width="42"/><circle cx="256" cy="256" r="46" fill="var(--accent)"/><circle cx="404" cy="108" r="54" fill="var(--accent2)"/></svg>
     <span>Wallet Sonar</span>
   </a>
   <nav class="nav" id="nav" aria-label="Sections"></nav>
@@ -736,7 +736,7 @@ html,body{max-width:100%;overflow-x:clip}
   <div class="view" id="v-token" hidden></div>
   <div class="view" id="v-settings" hidden></div>
 
-  <p class="foot">Wallet Sonar 1.3 · Scores are heuristics from public data and labels. A clean score is not proof a wallet is safe, and a flag is not a legal finding. Trader and DEX views only include what public APIs return for that chain. None of this is financial, compliance or legal advice.</p>
+  <p class="foot">Wallet Sonar 1.4 · Scores are heuristics from public data and labels. A clean score is not proof a wallet is safe, and a flag is not a legal finding. Trader and DEX views only include what public APIs return for that chain. None of this is financial, compliance or legal advice.</p>
 </main>
 
 <div class="toast" id="toast" role="status" hidden></div>

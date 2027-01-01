@@ -4,3 +4,7 @@ _site/
 desktop/node_modules/
 desktop/wallet-sonar.html
 out/
+mobile/node_modules/
+mobile/android/
+mobile/www/
+mobile/assets/
