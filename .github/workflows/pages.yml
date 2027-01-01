@@ -1,8 +1,6 @@
 name: Web app
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+  workflow_dispatch:   # publishing the site is a deliberate step
 permissions:
   contents: read
   pages: write
